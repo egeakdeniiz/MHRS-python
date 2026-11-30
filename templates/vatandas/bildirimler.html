@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Bildirimler{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Bildirimler</h1>
+  <form method="post" action="{% url 'bildirimleri_okundu_yap' %}">{% csrf_token %}
+    <button class="btn btn-sm btn-outline-secondary" type="submit">Tümünü okundu yap</button>
+  </form>
+</div>
+<div class="list-group shadow-sm">
+{% for b in sayfa %}
+  <a class="list-group-item list-group-item-action {% if not b.okundu %}bildirim-okunmadi{% endif %}" href="{% url 'bildirim_ac' b.pk %}">
+    <div class="d-flex justify-content-between">
+      <strong>{% if not b.okundu %}<i class="bi bi-circle-fill text-primary small"></i> {% endif %}{{ b.baslik }}</strong>
+      <small class="text-muted">{{ b.olusturma_zamani|date:"d.m.Y H:i" }}</small>
+    </div>
+    <div class="small" style="white-space: pre-line">{{ b.mesaj }}</div>
+    <div class="small text-muted">{{ b.get_tur_display }}{% if b.eposta_gonderildi %} · e-posta gönderildi{% endif %}</div>
+  </a>
+{% empty %}
+  <div class="list-group-item text-muted">Bildiriminiz yok.</div>
+{% endfor %}
+</div>
+<div class="mt-3">{% include "_sayfalama.html" %}</div>
+{% endblock %}

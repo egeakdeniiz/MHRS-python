@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor V as Vatandaş
+  participant UI as Web arayüzü / API
+  participant RS as Randevu servisi
+  participant DB as Veritabanı
+  participant BL as Bekleme listesi servisi
+  participant BS as Bildirim servisi
+  actor B as Bekleyen vatandaş(lar)
+  V->>UI: Randevuyu iptal et
+  UI->>RS: randevu_iptal(randevu, kullanıcı)
+  RS->>RS: Yetki ve süre kontrolü (randevuya ≥ 2 saat)
+  RS->>DB: SELECT ... FOR UPDATE · durum = IPTAL · COMMIT
+  Note over DB: İptal kaydı tekillik kısıtının dışında kalır,<br/>slot anında yeniden açılır
+  RS->>BS: "Randevunuz iptal edildi"
+  BS-->>V: Bildirim
+  RS->>BL: bekleme_listesi_esle(hekim, hastane, klinik, tarih)
+  BL->>DB: Uygun açık talepler (klinik, tarih aralığı,<br/>tercih edilen hekim/hastane/ilçe/il) FIFO
+  DB-->>BL: İlk N talep
+  loop Her eşleşen talep için
+    BL->>BS: "Talebinize uygun randevu açıldı" + bağlantı
+    BS-->>B: Uygulama içi bildirim + e-posta
+    BL->>DB: Talep durumu = BİLDİRİLDİ
+  end
+  Note over B: Randevu otomatik oluşturulmaz,<br/>vatandaş saati seçip onaylar (ilk onaylayan alır)

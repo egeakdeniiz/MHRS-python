@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Şifre değiştir{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6">
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <h1 class="h4">Şifre değiştir</h1>
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "_form_alanlari.html" with genis=True %}
+      <button class="btn btn-mhrs mt-4" type="submit">Şifreyi değiştir</button>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

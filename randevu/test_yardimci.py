@@ -1,3 +1,4 @@
+"""Testler için ortak kurulum yardımcıları."""
 from datetime import time, timedelta
 
 from accounts.models import Kullanici, Rol

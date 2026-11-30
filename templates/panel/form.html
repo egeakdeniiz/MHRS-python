@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-9">
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <h1 class="h4 mb-3">{{ baslik }}</h1>
+    {% if cakisan %}
+      <div class="alert alert-warning">
+        <h5 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> Mevcut randevularla çakışma</h5>
+        <p>Bu değişiklik aşağıdaki <strong>{{ cakisan|length }}</strong> aktif randevuyu etkiliyor. Kaydederseniz bu saatlere yeni randevu verilmez ve randevu sahiplerine <strong>yeniden planlama bildirimi</strong> gönderilir.</p>
+        <div class="table-responsive"><table class="table table-sm mb-2">
+          <thead><tr><th>Tarih</th><th>Saat</th><th>Vatandaş</th><th>Hekim</th><th>Klinik</th></tr></thead>
+          <tbody>{% for r in cakisan %}<tr><td>{{ r.tarih|date:"d.m.Y" }}</td><td>{{ r.baslangic_saati|time:"H:i" }}</td><td>{{ r.vatandas.get_full_name }}</td><td>{{ r.hekim }}</td><td>{{ r.klinik }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <p class="mb-0 small">Onaylamak için formu tekrar gönderin.</p>
+      </div>
+    {% endif %}
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "_form_alanlari.html" %}
+      <div class="mt-4">
+        <button class="btn {% if cakisan %}btn-warning{% else %}btn-mhrs{% endif %}" type="submit">{% if cakisan %}Uyarıyı gördüm, yine de kaydet{% else %}Kaydet{% endif %}</button>
+        {% if geri %}<a class="btn btn-outline-secondary" href="{{ geri }}">Vazgeç</a>{% endif %}
+      </div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

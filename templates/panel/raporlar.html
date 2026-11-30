@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Raporlar{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+  <h1 class="h3 mb-0">Raporlama ve analiz <small class="text-muted fs-6">{{ kapsam }}</small></h1>
+  {% if rapor %}
+  <div class="btn-group">
+    <a class="btn btn-outline-success" href="?{{ sorgu }}&bicim=xlsx"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    <a class="btn btn-outline-secondary" href="?{{ sorgu }}&bicim=csv"><i class="bi bi-filetype-csv"></i> CSV</a>
+  </div>
+  {% endif %}
+</div>
+
+<form method="get" class="card card-body shadow-sm mb-3">
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-2">{{ form.baslangic.label_tag }}{{ form.baslangic }}</div>
+    <div class="col-6 col-md-2">{{ form.bitis.label_tag }}{{ form.bitis }}</div>
+    <div class="col-md-2">{{ form.periyot.label_tag }}{{ form.periyot }}</div>
+    {% if sistem %}
+    <div class="col-md-2">{{ form.il.label_tag }}{{ form.il }}</div>
+    <div class="col-md-2">{{ form.hastane.label_tag }}{{ form.hastane }}</div>
+    {% endif %}
+    <div class="col-md-2"><button class="btn btn-mhrs w-100" type="submit">Göster</button></div>
+  </div>
+</form>
+
+{% if rapor %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-2"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Toplam randevu</div><div class="deger">{{ rapor.ozet.toplam }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Tamamlanma</div><div class="deger">%{{ rapor.ozet.tamamlanma_orani }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">İptal oranı</div><div class="deger">%{{ rapor.ozet.iptal_orani }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Gelmeme oranı</div><div class="deger">%{{ rapor.ozet.gelmeme_orani }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Kontenjan doluluk</div><div class="deger">%{{ rapor.doluluk.oran }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Bekleme talebi</div><div class="deger">{{ rapor.bekleme.toplam }}</div><div class="small text-muted">%{{ rapor.bekleme.karsilanma_orani }} karşılandı</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card shadow-sm h-100"><div class="card-body">
+    <h5 class="card-title">Randevu sayıları ({{ form.cleaned_data.periyot|default:"gun" }})</h5>
+    <canvas id="seriGrafik" height="120"></canvas>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card shadow-sm h-100"><div class="card-body">
+    <h5 class="card-title">Durum dağılımı</h5>
+    <canvas id="durumGrafik"></canvas>
+  </div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
+    <h5 class="card-title">Klinik yoğunluğu</h5>
+    <canvas id="klinikGrafik" height="160"></canvas>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
+    <h5 class="card-title">Bekleme listesi metrikleri</h5>
+    <table class="table table-sm mb-2">
+      <tr><td>Açık talep</td><td class="text-end">{{ rapor.bekleme.acik }}</td></tr>
+      <tr><td>Bildirim gönderilen</td><td class="text-end">{{ rapor.bekleme.bildirilen }}</td></tr>
+      <tr><td>Randevuya dönüşen</td><td class="text-end">{{ rapor.bekleme.karsilanan }}</td></tr>
+      <tr><td>İptal / süresi dolan</td><td class="text-end">{{ rapor.bekleme.iptal }} / {{ rapor.bekleme.suresi_dolan }}</td></tr>
+      <tr><td>Ortalama karşılanma süresi</td><td class="text-end">{% if rapor.bekleme.ortalama_karsilanma_saat is not None %}{{ rapor.bekleme.ortalama_karsilanma_saat }} saat{% else %}-{% endif %}</td></tr>
+    </table>
+    <div class="small text-muted">En çok talep: {% for k in rapor.bekleme.klinik_bazinda %}{{ k.ad }} ({{ k.toplam }}){% if not forloop.last %}, {% endif %}{% empty %}-{% endfor %}</div>
+  </div></div></div>
+</div>
+
+{% if rapor.hastane_yogunluk %}
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <h5 class="card-title">Hastane yoğunluğu</h5>
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th>Hastane</th><th class="text-end">Toplam</th><th class="text-end">Tamamlandı</th><th class="text-end">İptal</th><th class="text-end">Gelmedi</th><th class="text-end">İptal %</th></tr></thead>
+    <tbody>{% for s in rapor.hastane_yogunluk %}<tr><td>{{ s.ad }}</td><td class="text-end">{{ s.toplam }}</td><td class="text-end">{{ s.tamamlandi }}</td><td class="text-end">{{ s.iptal }}</td><td class="text-end">{{ s.gelmedi }}</td><td class="text-end">{{ s.iptal_orani }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
+    <h5 class="card-title">Hekim yoğunluğu (ilk 20)</h5>
+    <div class="table-responsive"><table class="table table-sm">
+      <thead><tr><th>Hekim</th><th class="text-end">Toplam</th><th class="text-end">Tamaml.</th><th class="text-end">Gelmedi %</th></tr></thead>
+      <tbody>{% for s in rapor.hekim_yogunluk %}<tr><td>{{ s.ad }}</td><td class="text-end">{{ s.toplam }}</td><td class="text-end">{{ s.tamamlandi }}</td><td class="text-end">{{ s.gelmeme_orani }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">Veri yok</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
+    <h5 class="card-title">Kontenjan doluluğu <small class="text-muted fs-6">({{ rapor.baslangic|date:"d.m" }}-{{ rapor.doluluk.bitis|date:"d.m.Y" }})</small></h5>
+    <div class="table-responsive"><table class="table table-sm">
+      <thead><tr><th>Hastane</th><th>Klinik</th><th class="text-end">Kapasite</th><th class="text-end">Dolu</th><th class="text-end">%</th></tr></thead>
+      <tbody>{% for s in rapor.doluluk.satirlar %}<tr><td class="small">{{ s.hastane }}</td><td>{{ s.klinik }}</td><td class="text-end">{{ s.kapasite }}</td><td class="text-end">{{ s.dolu }}</td><td class="text-end">{{ s.oran }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">Veri yok</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div></div></div>
+</div>
+{{ rapor.seri|json_script:"seri-veri" }}
+{{ rapor.ozet|json_script:"ozet-veri" }}
+{{ rapor.klinik_yogunluk|json_script:"klinik-veri" }}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if rapor %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const oku = (id) => JSON.parse(document.getElementById(id).textContent);
+  const seri = oku("seri-veri"), ozet = oku("ozet-veri"), klinik = oku("klinik-veri");
+  new Chart(document.getElementById("seriGrafik"), { type: "line",
+    data: { labels: seri.map(s => s.donem), datasets: [
+      { label: "Toplam", data: seri.map(s => s.toplam), borderColor: "#0b5f8a", tension: .25 },
+      { label: "Tamamlandı", data: seri.map(s => s.tamamlandi), borderColor: "#198754", tension: .25 },
+      { label: "İptal", data: seri.map(s => s.iptal), borderColor: "#adb5bd", tension: .25 },
+      { label: "Gelmedi", data: seri.map(s => s.gelmedi), borderColor: "#dc3545", tension: .25 } ] },
+    options: { scales: { y: { beginAtZero: true } } } });
+  new Chart(document.getElementById("durumGrafik"), { type: "doughnut",
+    data: { labels: ["Aktif", "Tamamlandı", "İptal", "Gelmedi"],
+      datasets: [{ data: [ozet.aktif, ozet.tamamlandi, ozet.iptal, ozet.gelmedi],
+        backgroundColor: ["#f0ad4e", "#0b5f8a", "#adb5bd", "#dc3545"] }] } });
+  new Chart(document.getElementById("klinikGrafik"), { type: "bar",
+    data: { labels: klinik.map(k => k.ad), datasets: [{ label: "Randevu", data: klinik.map(k => k.toplam), backgroundColor: "#1b8bbf" }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false } } } });
+</script>
+{% endif %}
+{% endblock %}

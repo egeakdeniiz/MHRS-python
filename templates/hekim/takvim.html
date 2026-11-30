@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Takvimim{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h1 class="h3 mb-0">{{ hekim }}</h1>
+    <div class="text-muted small">{% if gorunum == "hafta" %}{{ bas|date:"d.m.Y" }} - {{ bit|date:"d.m.Y" }} haftası{% else %}{{ tarih|date:"d F Y, l" }}{% endif %}</div>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn-outline-secondary" href="?gorunum={{ gorunum }}&tarih={{ onceki|date:'Y-m-d' }}"><i class="bi bi-chevron-left"></i></a>
+    <a class="btn btn-outline-secondary" href="?gorunum={{ gorunum }}&tarih={{ bugun|date:'Y-m-d' }}">Bugün</a>
+    <a class="btn btn-outline-secondary" href="?gorunum={{ gorunum }}&tarih={{ sonraki|date:'Y-m-d' }}"><i class="bi bi-chevron-right"></i></a>
+  </div>
+  <div class="btn-group">
+    <a class="btn {% if gorunum == 'gun' %}btn-mhrs{% else %}btn-outline-secondary{% endif %}" href="?gorunum=gun&tarih={{ tarih|date:'Y-m-d' }}">Günlük</a>
+    <a class="btn {% if gorunum == 'hafta' %}btn-mhrs{% else %}btn-outline-secondary{% endif %}" href="?gorunum=hafta&tarih={{ tarih|date:'Y-m-d' }}">Haftalık</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card kart-istatistik shadow-sm"><div class="card-body"><div class="text-muted small">Randevu</div><div class="deger">{{ ozet.toplam }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card kart-istatistik shadow-sm"><div class="card-body"><div class="text-muted small">Bekleyen</div><div class="deger">{{ ozet.bekleyen }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card kart-istatistik shadow-sm"><div class="card-body"><div class="text-muted small">Tamamlandı</div><div class="deger">{{ ozet.tamamlandi }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card kart-istatistik shadow-sm"><div class="card-body"><div class="text-muted small">Gelmedi</div><div class="deger">{{ ozet.gelmedi }}</div></div></div></div>
+</div>
+
+{% for g in gunler %}
+<div class="card shadow-sm mb-3 takvim-gun">
+  <div class="card-header bg-white d-flex flex-wrap justify-content-between">
+    <strong>{{ g.tarih|date:"d.m.Y l" }}</strong>
+    <span class="small text-muted">
+      {% for p in g.planlar %}{{ p.hastane }} / {{ p.klinik }} {{ p.baslangic_saati|time:"H:i" }}-{{ p.bitis_saati|time:"H:i" }}{% if not forloop.last %} · {% endif %}{% empty %}Çalışma planı yok{% endfor %}
+    </span>
+  </div>
+  {% for i in g.izinler %}<div class="alert alert-warning m-2 py-1 small">İzin: {{ i.get_tur_display }}{% if not i.tam_gun %} ({{ i.baslangic_saati|time:"H:i" }}-{{ i.bitis_saati|time:"H:i" }}){% endif %}</div>{% endfor %}
+  <div class="table-responsive">
+  <table class="table table-sm mb-0">
+    <thead><tr><th>Saat</th><th>Hasta</th><th>T.C.</th><th>Hastane / klinik</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+    <tbody>
+    {% for r in g.randevular %}
+      <tr>
+        <td>{{ r.baslangic_saati|time:"H:i" }}</td>
+        <td>{{ r.vatandas.get_full_name }}</td>
+        <td class="small text-muted">{{ r.vatandas.maskeli_tc }}</td>
+        <td class="small">{{ r.hastane }} / {{ r.klinik }}</td>
+        <td>{% include "_durum.html" %}</td>
+        <td class="text-end">
+          {% if r.tarih <= bugun %}
+          <form class="d-inline" method="post" action="{% url 'hekim_muayene_durumu' r.pk %}">{% csrf_token %}
+            <input type="hidden" name="geri" value="{{ request.get_full_path }}">
+            <input type="hidden" name="durum" value="TAMAMLANDI">
+            <button class="btn btn-sm btn-outline-primary" {% if r.durum == "TAMAMLANDI" %}disabled{% endif %}>Tamamlandı</button>
+          </form>
+          <form class="d-inline" method="post" action="{% url 'hekim_muayene_durumu' r.pk %}">{% csrf_token %}
+            <input type="hidden" name="geri" value="{{ request.get_full_path }}">
+            <input type="hidden" name="durum" value="GELMEDI">
+            <button class="btn btn-sm btn-outline-danger" {% if r.durum == "GELMEDI" %}disabled{% endif %}>Gelmedi</button>
+          </form>
+          {% else %}<span class="small text-muted">Randevu günü işlenebilir</span>{% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="text-muted small">Randevu yok.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endfor %}
+<p class="small text-muted">Teşhis, reçete ve hasta dosyası yönetimi bu sistemin kapsamı dışındadır.</p>
+{% endblock %}

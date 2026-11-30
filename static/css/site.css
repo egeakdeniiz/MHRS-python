@@ -1,0 +1,23 @@
+:root { --mhrs: #0b5f8a; --mhrs-acik: #e8f3f9; }
+.bg-mhrs { background: var(--mhrs); }
+.text-mhrs { color: var(--mhrs); }
+.btn-mhrs { background: var(--mhrs); color: #fff; }
+.btn-mhrs:hover { background: #094c6e; color: #fff; }
+.kart-istatistik { border: 0; border-left: 4px solid var(--mhrs); }
+.kart-istatistik .deger { font-size: 1.8rem; font-weight: 600; }
+.slot-btn { min-width: 4.6rem; }
+.slot-kutu form { display: inline-block; margin: 0 .25rem .4rem 0; }
+.hero { background: linear-gradient(135deg, var(--mhrs) 0%, #1b8bbf 100%); color: #fff; border-radius: 1rem; }
+.durum-OLUSTURULDU { background: #fff3cd; color: #7a5b00; }
+.durum-ONAYLANDI { background: #d1e7dd; color: #0f5132; }
+.durum-TAMAMLANDI { background: #cfe2ff; color: #084298; }
+.durum-IPTAL { background: #e2e3e5; color: #41464b; }
+.durum-GELMEDI { background: #f8d7da; color: #842029; }
+.durum-rozet { padding: .2rem .55rem; border-radius: .4rem; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.takvim-gun { border-top: 3px solid var(--mhrs); }
+.bildirim-okunmadi { background: var(--mhrs-acik); }
+table.table td, table.table th { vertical-align: middle; }
+@media (max-width: 576px) {
+  .slot-btn { min-width: 3.9rem; padding: .25rem .4rem; }
+  h1.h3 { font-size: 1.3rem; }
+}

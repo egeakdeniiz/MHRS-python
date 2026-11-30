@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Bekleme talebi{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <h1 class="h4">Randevu talebi (bekleme listesi)</h1>
+    <p class="text-muted small">Talep yalnızca kriterlerinize uygun boş saat yoksa açılabilir. Uygun bir saat açıldığında sıranıza göre bildirim gönderilir.</p>
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "_form_alanlari.html" %}
+      <button class="btn btn-mhrs mt-4" type="submit">Talep oluştur</button>
+      <a class="btn btn-outline-secondary mt-4" href="{% url 'bekleme_talepleri' %}">Vazgeç</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/arama.js' %}"></script>{% endblock %}

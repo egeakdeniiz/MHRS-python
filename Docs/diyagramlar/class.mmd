@@ -1,0 +1,190 @@
+classDiagram
+  direction LR
+  class Kullanici {
+    +rol: Rol
+    +tc_kimlik_no: str
+    +telefon: str
+    +dogum_tarihi: date
+    +cinsiyet: str
+    +hastane: Hastane
+    +eposta_bildirim: bool
+    +maskeli_tc() str
+    +vatandas_mi() bool
+    +hekim_mi() bool
+    +hastane_yoneticisi_mi() bool
+    +sistem_yoneticisi_mi() bool
+  }
+  class Rol {
+    <<enumeration>>
+    VATANDAS
+    HEKIM
+    HASTANE_YONETICISI
+    SISTEM_YONETICISI
+  }
+  class DenetimKaydi {
+    +islem: str
+    +nesne_tipi: str
+    +nesne_id: str
+    +aciklama: str
+    +ip_adresi: str
+    +zaman: datetime
+  }
+  class Il {
+    +ad: str
+    +plaka_kodu: int
+  }
+  class Ilce {
+    +ad: str
+  }
+  class Hastane {
+    +ad: str
+    +tur: Tur
+    +adres: str
+    +telefon: str
+    +aktif: bool
+    +il() Il
+  }
+  class Klinik {
+    +ad: str
+    +aciklama: str
+    +aktif: bool
+  }
+  class HastaneKlinik {
+    +aktif: bool
+  }
+  class Hekim {
+    +unvan: Unvan
+    +aktif: bool
+    +ad_soyad() str
+  }
+  class HekimAtama {
+    +baslangic_tarihi: date
+    +bitis_tarihi: date
+    +aktif: bool
+    +clean()
+  }
+  class CalismaPlani {
+    +gun: Gun
+    +baslangic_saati: time
+    +bitis_saati: time
+    +mola_baslangic: time
+    +mola_bitis: time
+    +muayene_suresi: int
+    +gunluk_kapasite: int
+    +gecerlilik_baslangic: date
+    +gecerlilik_bitis: date
+    +gecerli_mi(tarih) bool
+    +slot_zamanlari() list
+    +clean()
+  }
+  class Izin {
+    +tur: Tur
+    +baslangic_tarihi: date
+    +bitis_tarihi: date
+    +baslangic_saati: time
+    +bitis_saati: time
+    +tam_gun() bool
+    +kapsar(tarih, bas, bit) bool
+  }
+  class KapaliZaman {
+    +ad: str
+    +tarih: date
+    +baslangic_saati: time
+    +bitis_saati: time
+    +kapsar(hastane, klinik, tarih, bas, bit) bool
+  }
+  class MerkeziKural {
+    <<singleton>>
+    +ileri_tarih_gun_limiti: int
+    +iptal_son_saat: int
+    +ayni_klinik_aktif_randevu_limiti: int
+    +toplam_aktif_randevu_limiti: int
+    +gelmeme_ceza_gun: int
+    +bekleme_bildirim_kisi_sayisi: int
+    +gecici_tutma_dakika: int
+    +al()$ MerkeziKural
+  }
+  class Randevu {
+    +tarih: date
+    +baslangic_saati: time
+    +bitis_saati: time
+    +durum: RandevuDurum
+    +iptal_nedeni: str
+    +hatirlatma_gonderildi: bool
+    +aktif_mi() bool
+  }
+  class RandevuDurum {
+    <<enumeration>>
+    OLUSTURULDU
+    ONAYLANDI
+    TAMAMLANDI
+    IPTAL
+    GELMEDI
+  }
+  class BeklemeTalebi {
+    +baslangic_tarihi: date
+    +bitis_tarihi: date
+    +durum: BeklemeDurum
+    +bildirim_sayisi: int
+    +acik_mi() bool
+  }
+  class Bildirim {
+    +tur: BildirimTur
+    +baslik: str
+    +mesaj: str
+    +okundu: bool
+  }
+  class GeciciTutma {
+    +tarih: date
+    +baslangic_saati: time
+    +bitis_saati: time
+    +son_gecerlilik: datetime
+    +kalan_saniye() int
+    +gecerli_mi() bool
+  }
+  class Slot {
+    <<dataclass>>
+    +hekim_id: int
+    +hastane_id: int
+    +klinik_id: int
+    +tarih: date
+    +baslangic: time
+    +bitis: time
+    +dolu: bool
+    +anahtar() str
+  }
+
+  Kullanici --> Rol
+  Kullanici "0..*" --> "0..1" Hastane : yönetir
+  Kullanici "1" -- "0..1" Hekim : hekim profili
+  Kullanici "1" --> "0..*" DenetimKaydi
+  Il "1" *-- "1..*" Ilce
+  Ilce "1" *-- "0..*" Hastane
+  Hastane "1" *-- "0..*" HastaneKlinik
+  Klinik "1" -- "0..*" HastaneKlinik
+  Hekim "0..*" --> "1" Klinik : uzmanlık
+  Hekim "1" *-- "0..*" HekimAtama
+  HekimAtama --> Hastane
+  HekimAtama --> Klinik
+  Hekim "1" *-- "0..*" CalismaPlani
+  CalismaPlani --> Hastane
+  CalismaPlani --> Klinik
+  Hekim "1" *-- "0..*" Izin
+  KapaliZaman --> "0..1" Hastane
+  KapaliZaman --> "0..1" Klinik
+  Randevu --> RandevuDurum
+  Randevu "0..*" --> "1" Kullanici : vatandaş
+  Randevu "0..*" --> "1" Hekim
+  Randevu "0..*" --> "1" Hastane
+  Randevu "0..*" --> "1" Klinik
+  Randevu --> "0..1" Randevu : önceki randevu
+  Randevu --> "0..1" BeklemeTalebi
+  BeklemeTalebi "0..*" --> "1" Kullanici : vatandaş
+  BeklemeTalebi --> Klinik
+  Bildirim "0..*" --> "1" Kullanici
+  Bildirim --> "0..1" Randevu
+  CalismaPlani ..> Slot : üretir
+  GeciciTutma "0..1" --> "1" Kullanici : vatandaş
+  GeciciTutma "0..*" --> "1" Hekim
+  GeciciTutma --> "0..1" Randevu : değiştirilen
+  GeciciTutma ..> Randevu : onaylanınca oluşturur

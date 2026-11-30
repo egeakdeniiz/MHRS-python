@@ -1,0 +1,45 @@
+sequenceDiagram
+  autonumber
+  actor V as Vatandaş
+  participant UI as Web arayüzü / API / Mobil
+  participant RS as Randevu servisi
+  participant SH as Slot hesaplayıcı
+  participant DB as Veritabanı
+  participant BS as Bildirim servisi
+  V->>UI: İl, ilçe, hastane, klinik, (hekim), tarih seç
+  UI->>SH: bos_slotlari_bul(kriterler)
+  SH->>DB: Planlar, izinler, kapalı saatler, dolu slotlar ve geçici tutmalar
+  DB-->>SH: Kayıtlar
+  SH-->>UI: Boş slot listesi (hekim bazında gruplu)
+  UI-->>V: Uygun saatleri göster
+  V->>UI: Saat seç
+  UI->>RS: slot_tut(vatandaş, slot)
+  RS->>DB: BEGIN · süresi dolan tutmaları sil · vatandaşın eski tutmasını bırak
+  RS->>SH: slot_dogrula(slot) + iş kuralları
+  RS->>DB: INSERT geçici tutma (son geçerlilik = şimdi + 5 dk)
+  alt Saat boş
+    DB-->>RS: OK · COMMIT
+    RS-->>UI: Tutma (kalan süre)
+    UI-->>V: Onay ekranı + 5:00 geri sayım (saat başkalarına dolu görünür)
+  else Saat dolu / başkası onaylıyor
+    DB-->>RS: IntegrityError (UNIQUE hekim+tarih+saat)
+    RS-->>UI: RandevuHatasi
+    UI-->>V: "Seçilen saat dolu ya da şu anda başka bir kullanıcı tarafından onaylanıyor"
+  end
+  alt 5 dk içinde "Randevuyu onayla"
+    V->>UI: Onayla
+    UI->>RS: tutmayi_onayla(tutma)
+    RS->>DB: BEGIN · tutmayı sil · hekim satırını kilitle (FOR UPDATE)
+    RS->>RS: Slot doğrulama + iş kuralları
+    RS->>DB: INSERT randevu (durum = Onaylandı)
+    DB-->>RS: OK · COMMIT
+    RS->>DB: Açık bekleme taleplerini KARŞILANDI yap
+    RS->>BS: "Randevunuz oluşturuldu ve onaylandı"
+    BS-->>V: Uygulama içi bildirim + e-posta
+    UI-->>V: Başarılı
+  else Vazgeç ya da süre doldu
+    V->>UI: Vazgeç (veya süre dolar)
+    UI->>RS: tutma_birak(tutma)
+    RS->>DB: DELETE geçici tutma
+    UI-->>V: Saat yeniden herkese açık
+  end

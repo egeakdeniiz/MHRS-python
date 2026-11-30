@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Randevu onayı{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <h1 class="h4 mb-3">{% if degistir %}Randevu değişikliğini onaylayın{% else %}Randevuyu onaylayın{% endif %}</h1>
+
+    <div id="sure-kutusu" class="alert alert-warning d-flex align-items-center gap-3">
+      <i class="bi bi-hourglass-split fs-3"></i>
+      <div>
+        <div>Bu saat <strong>{{ dakika }} dakika</strong> boyunca sizin için ayrıldı; bu sürede başkası alamaz.</div>
+        <div>Kalan süre: <strong id="sayac" class="fs-5" data-kalan="{{ kalan_saniye }}">{{ kalan_saniye }} sn</strong></div>
+        <div class="small">Süre içinde onaylamazsanız saat otomatik olarak serbest bırakılır.</div>
+      </div>
+    </div>
+
+    {% if degistir %}
+      <div class="alert alert-secondary small">Eski randevu: {{ degistir.tarih|date:"d.m.Y" }} {{ degistir.baslangic_saati|time:"H:i" }} - {{ degistir.hekim }}. Onayladığınızda bu randevu iptal edilip aşağıdaki randevu oluşturulacak.</div>
+    {% endif %}
+    <table class="table">
+      <tr><th class="w-25">Tarih</th><td>{{ tarih|date:"d F Y, l" }}</td></tr>
+      <tr><th>Saat</th><td>{{ saat|time:"H:i" }}</td></tr>
+      <tr><th>Hastane</th><td>{{ hastane.ad }}<div class="small text-muted">{{ hastane.adres }}</div></td></tr>
+      <tr><th>Klinik</th><td>{{ klinik.ad }}</td></tr>
+      <tr><th>Hekim</th><td>{{ hekim }}</td></tr>
+    </table>
+    <div class="d-flex gap-2">
+      <form method="post" action="{% url 'randevu_al' %}">{% csrf_token %}
+        <input type="hidden" name="tutma" value="{{ tutma.pk }}">
+        <input type="hidden" name="geri" value="{{ geri }}">
+        <input type="hidden" name="onay" value="1">
+        <button id="onay-butonu" class="btn btn-mhrs" type="submit"><i class="bi bi-check2-circle"></i> Randevuyu onayla</button>
+      </form>
+      <form method="post" action="{% url 'tutma_birak' %}">{% csrf_token %}
+        <input type="hidden" name="tutma" value="{{ tutma.pk }}">
+        <input type="hidden" name="geri" value="{{ geri }}">
+        <button class="btn btn-outline-secondary" type="submit">Vazgeç</button>
+      </form>
+    </div>
+  </div></div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var e = document.getElementById("sayac");
+  var bitis = Date.now() + parseInt(e.dataset.kalan, 10) * 1000;
+  function yaz() {
+    var kalan = Math.max(0, Math.round((bitis - Date.now()) / 1000));
+    var dk = Math.floor(kalan / 60), sn = kalan % 60;
+    e.textContent = dk + ":" + (sn < 10 ? "0" : "") + sn;
+    if (kalan <= 0) {
+      clearInterval(zamanlayici);
+      var kutu = document.getElementById("sure-kutusu");
+      kutu.className = "alert alert-danger";
+      kutu.innerHTML = "Onay süresi doldu ve saat serbest bırakıldı. Lütfen saati yeniden seçin.";
+      var b = document.getElementById("onay-butonu");
+      b.disabled = true;
+    }
+  }
+  var zamanlayici = setInterval(yaz, 1000);
+  yaz();
+})();
+</script>
+{% endblock %}

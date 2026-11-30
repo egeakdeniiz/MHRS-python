@@ -1,0 +1,12 @@
+flowchart TD
+  A(["Kriterler: il, ilçe, hastane, klinik, hekim, tarih aralığı"]) --> B["Aralığı randevu penceresine kırp<br/>(bugün … bugün + ileri tarih limiti)"]
+  B --> C["Randevuya açık planları getir<br/>(aktif hekim, hastane-klinik ve atama)"]
+  C --> D["Tek seferde yükle: izinler, kapalı saatler,<br/>dolu slotlar (iptal hariç) → küme/sözlük"]
+  D --> E{"Sıradaki (tarih d, plan p)"}
+  E -- "kalmadı" --> M(["Tarih, saat, hekime göre sırala, döndür"])
+  E --> F{"p, d gününde<br/>geçerli mi?"}
+  F -- Hayır --> E
+  F -- Evet --> G["p.slot_zamanlari(): süre adımı,<br/>mola atlanır, günlük kapasite kadar"]
+  G --> H{"Slot geçmişte, izinli,<br/>kapalı saatte veya dolu mu?"}
+  H -- Evet --> E
+  H -- Hayır --> L["Boş slot listesine ekle"] --> E

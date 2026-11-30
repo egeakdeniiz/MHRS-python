@@ -1,0 +1,7 @@
+{% if sayfa.has_other_pages %}
+<nav><ul class="pagination pagination-sm">
+  {% if sayfa.has_previous %}<li class="page-item"><a class="page-link" href="?{% if sorgu_ek %}{{ sorgu_ek }}&{% endif %}sayfa={{ sayfa.previous_page_number }}">&laquo;</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">{{ sayfa.number }} / {{ sayfa.paginator.num_pages }}</span></li>
+  {% if sayfa.has_next %}<li class="page-item"><a class="page-link" href="?{% if sorgu_ek %}{{ sorgu_ek }}&{% endif %}sayfa={{ sayfa.next_page_number }}">&raquo;</a></li>{% endif %}
+</ul></nav>
+{% endif %}

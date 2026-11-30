@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Profil{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <h1 class="h4">Profil bilgileri</h1>
+    <dl class="row small text-muted mb-3">
+      <dt class="col-sm-4">Kullanıcı adı / T.C.</dt><dd class="col-sm-8">{{ user.username }}</dd>
+      <dt class="col-sm-4">Rol</dt><dd class="col-sm-8">{{ user.get_rol_display }}</dd>
+      {% if user.hastane %}<dt class="col-sm-4">Hastane</dt><dd class="col-sm-8">{{ user.hastane }}</dd>{% endif %}
+    </dl>
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "_form_alanlari.html" %}
+      <button class="btn btn-mhrs mt-4" type="submit">Kaydet</button>
+      <a class="btn btn-outline-secondary mt-4" href="{% url 'sifre_degistir' %}">Şifre değiştir</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

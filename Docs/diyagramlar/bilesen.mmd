@@ -1,0 +1,40 @@
+flowchart TB
+  subgraph Istemci["İstemci katmanı"]
+    T["Web tarayıcı<br/>(mobil uyumlu Bootstrap arayüzü)"]
+    M["Mobil uygulama (Expo / React Native)<br/>REST API, Token"]
+  end
+  subgraph Sunum["Sunum katmanı"]
+    W["Web görünümleri<br/>accounts · randevu · panel"]
+    A["REST API<br/>api (DRF) + OpenAPI/Swagger"]
+    Y["Yetki katmanı<br/>rol dekoratörleri · izin sınıfları<br/>hastane veri izolasyonu"]
+  end
+  subgraph Servis["İş (servis) katmanı"]
+    S1["Randevu servisi<br/>saat tut (5 dk) · onayla · değiştir · iptal"]
+    S2["Slot hesaplayıcı<br/>dinamik kontenjan"]
+    S3["Bekleme listesi servisi<br/>talep · eşleştirme · tarama"]
+    S4["Bildirim servisi<br/>uygulama içi + e-posta"]
+    S5["Takvim servisi<br/>plan · izin · kapalı saat · çakışma uyarısı"]
+    S6["Raporlama<br/>metrik · grafik · CSV/Excel"]
+    S7["Denetim kaydı"]
+  end
+  subgraph Veri["Veri katmanı"]
+    O["Django ORM modelleri"]
+    DB[("İlişkisel veritabanı<br/>SQLite / PostgreSQL")]
+  end
+  CR["Zamanlanmış görevler (cron)<br/>hatirlatma_gonder · bekleme_listesi_tara"]
+  SMTP["E-posta sunucusu (SMTP)"]
+  T --> W
+  M --> A
+  W --> Y
+  A --> Y
+  Y --> S1 & S3 & S5 & S6
+  S1 --> S2
+  S3 --> S2
+  S1 --> S3
+  S1 & S3 & S5 --> S4
+  S1 & S3 & S5 --> S7
+  S1 & S2 & S3 & S4 & S5 & S6 & S7 --> O
+  O --> DB
+  CR --> S3
+  CR --> S4
+  S4 --> SMTP

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Randevularım{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Randevularım</h1>
+  {# Bilgisayarda üst menüde "Randevu Al" var; buton yalnızca telefon/dar ekranda görünür #}
+  <a class="btn btn-mhrs d-md-none" href="{% url 'randevu_ara' %}"><i class="bi bi-plus-lg"></i> Yeni randevu</a>
+</div>
+
+<h2 class="h5">Aktif randevular</h2>
+{% if aktif %}
+<div class="row g-3 mb-4">
+  {% for r in aktif %}
+  <div class="col-md-6">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <div class="d-flex justify-content-between">
+        <h5 class="card-title mb-1">{{ r.tarih|date:"d.m.Y l" }} {{ r.baslangic_saati|time:"H:i" }}</h5>
+        {% include "_durum.html" %}
+      </div>
+      <p class="mb-2">{{ r.klinik }} - {{ r.hekim }}<br><span class="text-muted small">{{ r.hastane }}</span></p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'randevu_ara' %}?degistir={{ r.pk }}">Değiştir</a>
+        <form method="post" action="{% url 'randevu_iptal' r.pk %}" onsubmit="return confirm('Randevunuz iptal edilecek. Emin misiniz?');">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-danger" type="submit">İptal et</button>
+        </form>
+      </div>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="alert alert-light border">Aktif randevunuz yok.</div>
+{% endif %}
+
+<h2 class="h5 mt-4">Geçmiş randevular</h2>
+<div class="table-responsive">
+<table class="table table-sm table-hover bg-white">
+  <thead><tr><th>Tarih</th><th>Saat</th><th>Hastane</th><th>Klinik</th><th>Hekim</th><th>Durum</th></tr></thead>
+  <tbody>
+  {% for r in gecmis %}
+    <tr><td>{{ r.tarih|date:"d.m.Y" }}</td><td>{{ r.baslangic_saati|time:"H:i" }}</td><td>{{ r.hastane }}</td>
+        <td>{{ r.klinik }}</td><td>{{ r.hekim }}</td><td>{% include "_durum.html" %}{% if r.iptal_nedeni %}<div class="small text-muted">{{ r.iptal_nedeni }}</div>{% endif %}{% if r.aktif_mi %}<div class="small text-muted">Muayene sonucu henüz girilmedi</div>{% endif %}</td></tr>
+  {% empty %}
+    <tr><td colspan="6" class="text-muted">Geçmiş randevu yok.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "_sayfalama.html" with sayfa=gecmis %}
+{% endblock %}

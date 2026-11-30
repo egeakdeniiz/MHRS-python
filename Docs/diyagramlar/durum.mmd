@@ -1,0 +1,17 @@
+stateDiagram-v2
+  [*] --> GECICI_TUTMA: Vatandaş saat seçer
+  GECICI_TUTMA --> ONAYLANDI: 5 dk içinde "Randevuyu onayla"
+  GECICI_TUTMA --> [*]: Vazgeç / süre doldu (saat serbest)
+  ONAYLANDI --> IPTAL: Vatandaş / hastane iptali
+  ONAYLANDI --> IPTAL: Değişiklik (yeni randevu açılır)
+  ONAYLANDI --> TAMAMLANDI: Hekim işler
+  ONAYLANDI --> GELMEDI: Hekim işler
+  TAMAMLANDI --> GELMEDI: Hekim düzeltir
+  GELMEDI --> TAMAMLANDI: Hekim düzeltir
+  IPTAL --> [*]
+  TAMAMLANDI --> [*]
+  GELMEDI --> [*]
+  note right of GECICI_TUTMA
+    Randevu kaydı değil, GeciciTutma kaydıdır.
+    Bu sürede saat başkalarına dolu görünür.
+  end note

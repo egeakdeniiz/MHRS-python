@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Hastane randevuları{% endblock %}
+{% block content %}
+<h1 class="h3">Randevular</h1>
+<form method="get" class="card card-body shadow-sm mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-2">{{ form.baslangic.label_tag }}{{ form.baslangic }}</div>
+    <div class="col-6 col-md-2">{{ form.bitis.label_tag }}{{ form.bitis }}</div>
+    <div class="col-md-3">{{ form.klinik.label_tag }}{{ form.klinik }}</div>
+    <div class="col-md-3">{{ form.hekim.label_tag }}{{ form.hekim }}</div>
+    <div class="col-md-2">{{ form.durum.label_tag }}{{ form.durum }}</div>
+    <div class="col-12"><button class="btn btn-mhrs" type="submit">Filtrele</button>
+      <span class="small text-muted ms-2">{{ bas|date:"d.m.Y" }} - {{ bit|date:"d.m.Y" }} · {{ sayfa.paginator.count }} kayıt</span></div>
+  </div>
+</form>
+<div class="table-responsive">
+<table class="table table-sm table-hover bg-white shadow-sm">
+  <thead class="table-light"><tr><th>Tarih</th><th>Saat</th><th>Vatandaş</th><th>T.C.</th><th>Klinik</th><th>Hekim</th><th>Durum</th><th></th></tr></thead>
+  <tbody>
+  {% for r in sayfa %}
+    <tr>
+      <td>{{ r.tarih|date:"d.m.Y" }}</td><td>{{ r.baslangic_saati|time:"H:i" }}</td>
+      <td>{{ r.vatandas.get_full_name }}</td><td class="small text-muted">{{ r.vatandas.maskeli_tc }}</td>
+      <td>{{ r.klinik }}</td><td>{{ r.hekim }}</td><td>{% include "_durum.html" %}</td>
+      <td class="text-end">
+        {% if r.aktif_mi %}
+        <form method="post" action="{% url 'panel_randevu_iptal' r.pk %}" class="d-flex gap-1" onsubmit="return confirm('Randevu iptal edilsin ve vatandaşa bildirim gönderilsin mi?');">{% csrf_token %}
+          <input type="hidden" name="geri" value="{{ request.get_full_path }}">
+          <input class="form-control form-control-sm" name="neden" placeholder="İptal nedeni" style="max-width:10rem">
+          <button class="btn btn-sm btn-outline-danger" type="submit">İptal</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8" class="text-muted">Kayıt yok.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "_sayfalama.html" %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ baslik }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+  <h1 class="h3 mb-0">{{ baslik }}</h1>
+  <div class="d-flex gap-2">{% for b in butonlar %}<a class="btn {{ b.sinif }}" href="{{ b.url }}">{{ b.etiket }}</a>{% endfor %}</div>
+</div>
+{% if aciklama %}<p class="text-muted">{{ aciklama }}</p>{% endif %}
+
+{% if ekle_formu %}
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <form method="post" class="row g-2 align-items-end">{% csrf_token %}
+    <div class="col-md-6">{% include "_form_alanlari.html" with form=ekle_formu genis=True %}</div>
+    <div class="col-md-3"><button class="btn btn-mhrs w-100" type="submit">{{ ekle_baslik|default:"Ekle" }}</button></div>
+  </form>
+</div></div>
+{% endif %}
+
+<div class="table-responsive">
+<table class="table table-hover bg-white shadow-sm">
+  <thead class="table-light"><tr>{% for k in kolonlar %}<th>{{ k }}</th>{% endfor %}<th class="text-end">İşlem</th></tr></thead>
+  <tbody>
+  {% for s in satirlar %}
+    <tr>
+      {% for h in s.hucreler %}<td>{{ h }}</td>{% endfor %}
+      <td class="text-end text-nowrap">
+        {% for i in s.islemler %}
+          {% if i.post %}
+            <form class="d-inline" method="post" action="{{ i.url }}" {% if i.onay %}onsubmit="return confirm('{{ i.onay|escapejs }}');"{% endif %}>{% csrf_token %}
+              <button class="btn btn-sm {{ i.sinif }}" type="submit">{{ i.etiket }}</button>
+            </form>
+          {% else %}
+            <a class="btn btn-sm {{ i.sinif }}" href="{{ i.url }}">{{ i.etiket }}</a>
+          {% endif %}
+        {% endfor %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="{{ kolonlar|length|add:1 }}" class="text-muted">Kayıt yok.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

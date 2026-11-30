@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Sistem yönetimi{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Merkezi sistem yönetimi</h1>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'admin:merkez_il_changelist' %}">İl / ilçe</a>
+    <a class="btn btn-outline-primary" href="{% url 'admin:merkez_hastane_changelist' %}">Hastaneler</a>
+    <a class="btn btn-outline-primary" href="{% url 'admin:merkez_klinik_changelist' %}">Klinik tanımları</a>
+    <a class="btn btn-outline-primary" href="{% url 'admin:merkez_kapalizaman_changelist' %}">Resmi tatiller</a>
+    <a class="btn btn-outline-primary" href="{% url 'admin:accounts_kullanici_changelist' %}">Kullanıcılar</a>
+    <a class="btn btn-mhrs" href="{% url 'sistem_yonetici_olustur' %}">+ Hastane yöneticisi</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">İl</div><div class="deger">{{ sayilar.il }}</div></div></div></div>
+  <div class="col-6 col-lg"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Aktif hastane</div><div class="deger">{{ sayilar.hastane }}</div></div></div></div>
+  <div class="col-6 col-lg"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Hekim</div><div class="deger">{{ sayilar.hekim }}</div></div></div></div>
+  <div class="col-6 col-lg"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Vatandaş</div><div class="deger">{{ sayilar.vatandas }}</div></div></div></div>
+  <div class="col-6 col-lg"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Bugünkü randevu</div><div class="deger">{{ sayilar.bugun_randevu }}</div></div></div></div>
+  <div class="col-6 col-lg"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Gelecek aktif randevu</div><div class="deger">{{ sayilar.aktif_randevu }}</div></div></div></div>
+  <div class="col-6 col-lg"><div class="card kart-istatistik shadow-sm h-100"><div class="card-body"><div class="small text-muted">Açık bekleme talebi</div><div class="deger">{{ sayilar.acik_talep }}</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card shadow-sm h-100"><div class="card-body">
+    <h5 class="card-title">Son 30 gün randevu eğilimi</h5>
+    <canvas id="seriGrafik" height="110"></canvas>
+    <div class="small text-muted mt-2">İptal %{{ ozet.iptal_orani }} · Gelmeme %{{ ozet.gelmeme_orani }} · Tamamlanma %{{ ozet.tamamlanma_orani }}</div>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card shadow-sm h-100"><div class="card-body">
+    <h5 class="card-title">İl bazında randevu</h5>
+    <canvas id="ilGrafik"></canvas>
+  </div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
+    <h5 class="card-title">En yoğun hastaneler (30 gün)</h5>
+    <table class="table table-sm mb-0"><tbody>
+      {% for s in hastane_yogunluk %}<tr><td>{{ s.ad }}</td><td class="text-end">{{ s.toplam }}</td><td class="text-end small text-muted">iptal %{{ s.iptal_orani }}</td></tr>{% empty %}<tr><td class="text-muted">Veri yok</td></tr>{% endfor %}
+    </tbody></table>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="d-flex justify-content-between"><h5 class="card-title">Son işlemler</h5><a href="{% url 'sistem_denetim' %}" class="small">Tümü</a></div>
+    <table class="table table-sm mb-0"><tbody>
+      {% for k in son_kayitlar %}<tr><td class="small text-muted text-nowrap">{{ k.zaman|date:"d.m H:i" }}</td><td class="small">{{ k.kullanici_adi|default:"-" }}</td><td class="small"><code>{{ k.islem }}</code></td></tr>{% endfor %}
+    </tbody></table>
+  </div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card shadow-sm"><div class="card-body">
+    <h5 class="card-title">Rol / yetki matrisi</h5>
+    <div class="table-responsive"><table class="table table-sm table-bordered text-center mb-0">
+      <thead class="table-light"><tr><th class="text-start">İşlem</th><th>Vatandaş</th><th>Hekim</th><th>Hastane yön.</th><th>Sistem yön.</th></tr></thead>
+      <tbody>{% for satir in yetki_matrisi %}<tr><td class="text-start small">{{ satir.0 }}</td>
+        {% for v in satir|slice:"1:" %}<td>{% if v %}<i class="bi bi-check-lg text-success"></i>{% else %}<span class="text-muted">-</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card shadow-sm"><div class="card-body">
+    <h5 class="card-title">Zamanlanmış görevler</h5>
+    <p class="small text-muted">Üretimde cron ile çalışır (<code>manage.py hatirlatma_gonder</code>, <code>bekleme_listesi_tara</code>). Test için elle tetikleyebilirsiniz.</p>
+    <form method="post" action="{% url 'sistem_gorev' 'hatirlatma' %}" class="mb-2">{% csrf_token %}<button class="btn btn-outline-secondary w-100">Hatırlatmaları gönder</button></form>
+    <form method="post" action="{% url 'sistem_gorev' 'bekleme' %}">{% csrf_token %}<button class="btn btn-outline-secondary w-100">Bekleme listesini tara</button></form>
+  </div></div></div>
+</div>
+{{ seri|json_script:"seri-veri" }}
+{{ il_dagilim|json_script:"il-veri" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const seri = JSON.parse(document.getElementById("seri-veri").textContent);
+  const il = JSON.parse(document.getElementById("il-veri").textContent);
+  new Chart(document.getElementById("seriGrafik"), { type: "line",
+    data: { labels: seri.map(s => s.donem), datasets: [
+      { label: "Toplam", data: seri.map(s => s.toplam), borderColor: "#0b5f8a", tension: .25 },
+      { label: "İptal", data: seri.map(s => s.iptal), borderColor: "#adb5bd", tension: .25 },
+      { label: "Gelmedi", data: seri.map(s => s.gelmedi), borderColor: "#dc3545", tension: .25 } ] },
+    options: { scales: { y: { beginAtZero: true } } } });
+  new Chart(document.getElementById("ilGrafik"), { type: "doughnut",
+    data: { labels: il.map(x => x.hastane__ilce__il__ad), datasets: [{ data: il.map(x => x.toplam),
+      backgroundColor: ["#0b5f8a", "#1b8bbf", "#5bc0de", "#f0ad4e", "#198754", "#6f42c1"] }] } });
+</script>
+{% endblock %}

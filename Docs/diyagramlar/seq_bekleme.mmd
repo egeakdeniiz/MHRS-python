@@ -1,0 +1,32 @@
+sequenceDiagram
+  autonumber
+  actor V as Vatandaş
+  participant UI as Web arayüzü / API
+  participant BL as Bekleme listesi servisi
+  participant SH as Slot hesaplayıcı
+  participant DB as Veritabanı
+  participant CR as Zamanlanmış görev / takvim değişikliği
+  participant BS as Bildirim servisi
+  participant RS as Randevu servisi
+  V->>UI: Randevu ara
+  UI-->>V: Uygun boş saat yok
+  V->>UI: Bekleme talebi aç (klinik, tarih aralığı, tercih edilen hekim)
+  UI->>BL: bekleme_talebi_olustur()
+  BL->>BL: Kurallar (aralık ≤ 30 gün, açık talep yok, aktif randevu yok)
+  BL->>SH: Talep kriterlerine uygun boş slot var mı?
+  SH-->>BL: Yok
+  BL->>DB: INSERT talep (AKTİF)
+  BL->>BS: "Talebiniz alındı"
+  Note over CR: Yeni çalışma planı, izin silme, iptal<br/>veya 15 dakikalık periyodik tarama
+  CR->>BL: bekleme_listesi_tara()
+  BL->>DB: Süresi dolan talepleri kapat
+  BL->>SH: Her açık talep için uygun slotları bul
+  SH-->>BL: Boş slot(lar)
+  BL->>BS: Uygunluk bildirimi + seçim bağlantısı
+  BS-->>V: Bildirim (uygulama içi + e-posta)
+  BL->>DB: Talep = BİLDİRİLDİ
+  V->>UI: Bağlantıyı aç, saat seç ve onayla
+  UI->>RS: randevu_olustur(..., bekleme_talebi)
+  RS->>DB: Atomik kayıt
+  RS->>DB: Talep = KARŞILANDI
+  RS->>BS: "Randevunuz oluşturuldu"

@@ -1,0 +1,116 @@
+erDiagram
+  IL ||--o{ ILCE : icerir
+  ILCE ||--o{ HASTANE : bulunur
+  HASTANE ||--o{ HASTANE_KLINIK : sunar
+  KLINIK ||--o{ HASTANE_KLINIK : "hizmet verilir"
+  KULLANICI |o--o| HEKIM : "hekim profili"
+  KLINIK ||--o{ HEKIM : uzmanlik
+  HEKIM ||--o{ HEKIM_ATAMA : gorevlendirilir
+  HASTANE ||--o{ HEKIM_ATAMA : ""
+  KLINIK ||--o{ HEKIM_ATAMA : ""
+  HEKIM ||--o{ CALISMA_PLANI : "haftalik program"
+  HASTANE ||--o{ CALISMA_PLANI : ""
+  KLINIK ||--o{ CALISMA_PLANI : ""
+  HEKIM ||--o{ IZIN : alir
+  HASTANE |o--o{ KAPALI_ZAMAN : "tatil / kapali saat"
+  HASTANE |o--o{ KULLANICI : "hastane yoneticisi"
+  KULLANICI ||--o{ RANDEVU : "vatandas alir"
+  HEKIM ||--o{ RANDEVU : ""
+  HASTANE ||--o{ RANDEVU : ""
+  KLINIK ||--o{ RANDEVU : ""
+  RANDEVU |o--o| RANDEVU : "onceki (degisiklik)"
+  KULLANICI ||--o{ BEKLEME_TALEBI : acar
+  KLINIK ||--o{ BEKLEME_TALEBI : ""
+  BEKLEME_TALEBI |o--o{ RANDEVU : karsilar
+  KULLANICI ||--o{ BILDIRIM : alir
+  RANDEVU |o--o{ BILDIRIM : ""
+  KULLANICI |o--o{ DENETIM_KAYDI : yapar
+  KULLANICI ||--o| GECICI_TUTMA : "saat tutar (5 dk)"
+  HEKIM ||--o{ GECICI_TUTMA : ""
+  RANDEVU |o--o{ GECICI_TUTMA : "degistirilen"
+  KULLANICI {
+    bigint id PK
+    string username UK "TC veya kullanici adi"
+    string rol "VATANDAS HEKIM HASTANE_YON SISTEM_YON"
+    string tc_kimlik_no UK
+    bigint hastane_id FK "yonetici icin"
+  }
+  HASTANE {
+    bigint id PK
+    string ad
+    string tur
+    bigint ilce_id FK
+    bool aktif
+  }
+  HEKIM {
+    bigint id PK
+    bigint kullanici_id FK
+    string unvan
+    bigint uzmanlik_id FK
+    bool aktif
+  }
+  HEKIM_ATAMA {
+    bigint id PK
+    bigint hekim_id FK
+    bigint hastane_id FK
+    bigint klinik_id FK
+    date baslangic_tarihi
+    bool aktif
+  }
+  CALISMA_PLANI {
+    bigint id PK
+    bigint hekim_id FK
+    bigint hastane_id FK
+    bigint klinik_id FK
+    int gun "0-6"
+    time baslangic_saati
+    time bitis_saati
+    time mola_baslangic
+    int muayene_suresi
+    int gunluk_kapasite
+    date gecerlilik_baslangic
+  }
+  IZIN {
+    bigint id PK
+    bigint hekim_id FK
+    date baslangic_tarihi
+    date bitis_tarihi
+    time baslangic_saati "bos ise tam gun"
+  }
+  RANDEVU {
+    bigint id PK
+    bigint vatandas_id FK
+    bigint hekim_id FK
+    bigint hastane_id FK
+    bigint klinik_id FK
+    date tarih
+    time baslangic_saati
+    string durum
+    bigint onceki_randevu_id FK
+    bigint bekleme_talebi_id FK
+  }
+  BEKLEME_TALEBI {
+    bigint id PK
+    bigint vatandas_id FK
+    bigint klinik_id FK
+    bigint hekim_id FK "tercih"
+    date baslangic_tarihi
+    date bitis_tarihi
+    string durum
+  }
+  BILDIRIM {
+    bigint id PK
+    bigint kullanici_id FK
+    string tur
+    string baslik
+    bool okundu
+    bool eposta_gonderildi
+  }
+  GECICI_TUTMA {
+    bigint id PK
+    bigint vatandas_id FK
+    bigint hekim_id FK
+    date tarih
+    time baslangic_saati "UNIQUE hekim+tarih+saat"
+    datetime son_gecerlilik "simdi + 5 dk"
+  }

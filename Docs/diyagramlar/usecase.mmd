@@ -1,0 +1,33 @@
+flowchart LR
+  V(["Vatandaş"])
+  H(["Hekim"])
+  HY(["Hastane yöneticisi"])
+  SY(["Sistem yöneticisi"])
+  subgraph Sistem["MHRS benzeri merkezi randevu sistemi"]
+    U1(["Kayıt ol / giriş yap / profil ve şifre"])
+    U2(["Randevu ara (il, ilçe, hastane, klinik, hekim, tarih)"])
+    U3(["Randevu oluştur"])
+    U4(["Randevuyu değiştir"])
+    U5(["Randevuyu iptal et"])
+    U6(["Seçilen saati onayla (5 dk tutulur)"])
+    U7(["Geçmiş randevuları görüntüle"])
+    U8(["Bekleme talebi aç / iptal et"])
+    U9(["Bildirimleri görüntüle"])
+    U10(["Günlük / haftalık takvimi görüntüle"])
+    U11(["Muayene durumunu işle (tamamlandı / gelmedi)"])
+    U12(["Klinik, hekim ve atama yönetimi"])
+    U13(["Çalışma planı, izin, kapalı saat ve kontenjan"])
+    U14(["Hastane randevularını yönet"])
+    U15(["Raporları görüntüle / dışa aktar"])
+    U16(["İl, ilçe, hastane ve yönetici hesabı yönetimi"])
+    U17(["Merkezi randevu kuralları"])
+    U18(["Denetim kayıtları ve sistem istatistikleri"])
+  end
+  V --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8 & U9
+  H --- U1 & U10 & U11
+  HY --- U1 & U12 & U13 & U14 & U15
+  SY --- U1 & U15 & U16 & U17 & U18
+  U3 -. include .-> U2
+  U4 -. include .-> U2
+  U3 -. include .-> U6
+  U8 -. extend: boş slot yoksa .-> U2

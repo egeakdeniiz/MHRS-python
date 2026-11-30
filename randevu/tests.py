@@ -1,8 +1,10 @@
+"""Randevu iş kuralları için kritik test senaryoları."""
 from datetime import datetime, time, timedelta
 from unittest import mock
 
 from django.db import IntegrityError, transaction
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import DenetimKaydi
@@ -412,3 +414,28 @@ class GeciciTutmaTesti(TemelKurulum, TestCase):
         slotlar = slot_uret(plan_sorgusu(hekim=self.hekim), self.hedef, self.hedef, dolu_dahil=True,
                             tutmalar_dahil=False)
         self.assertFalse(any(s.dolu for s in slotlar))
+
+
+class GecmisRandevuTesti(TemelKurulum, TestCase):
+    """Tarihi geçen ama sonucu girilmemiş randevular aktif sayılmaz."""
+
+    def setUp(self):
+        self.kur()
+        self.v = vatandas_olustur()
+        self.eski = Randevu.objects.create(
+            vatandas=self.v, hekim=self.hekim, hastane=self.hastane, klinik=self.klinik,
+            tarih=self.hedef - timedelta(days=5), baslangic_saati=time(9, 0), bitis_saati=time(9, 15),
+            durum=RandevuDurum.ONAYLANDI)
+
+    def test_aktif_randevu_sinirina_sayilmaz(self):
+        # Aynı klinikte tek aktif randevu sınırı, tarihi geçmiş randevu yüzünden engellemez
+        r = services.randevu_olustur(self.v, *self.slot_args())
+        self.assertEqual(r.durum, RandevuDurum.ONAYLANDI)
+
+    def test_randevularim_gecmis_listesinde_gorunur(self):
+        yeni = services.randevu_olustur(self.v, *self.slot_args())
+        self.client.force_login(self.v)
+        yanit = self.client.get(reverse("randevularim"))
+        self.assertEqual([r.pk for r in yanit.context["aktif"]], [yeni.pk])
+        self.assertIn(self.eski.pk, [r.pk for r in yanit.context["gecmis"]])
+        self.assertContains(yanit, "Muayene sonucu henüz girilmedi")

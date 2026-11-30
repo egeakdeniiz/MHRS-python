@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Hoş geldiniz{% endblock %}
+{% block content %}
+<div class="hero p-4 p-md-5 mb-4">
+  <h1 class="display-6 fw-semibold">Merkezi Hekim Randevu Sistemi</h1>
+  <p class="lead mb-4">İl, ilçe, hastane, klinik ve hekim seçerek çevrim içi randevu alın; uygun saat yoksa bekleme listesine katılın, kontenjan açıldığında bildirim alın.</p>
+  <a class="btn btn-light btn-lg me-2" href="{% url 'giris' %}">Giriş yap</a>
+  <a class="btn btn-outline-light btn-lg" href="{% url 'kayit' %}">Kayıt ol</a>
+</div>
+<div class="row g-3">
+  <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body">
+    <h5><i class="bi bi-search text-mhrs"></i> Randevu ara</h5>
+    <p class="text-muted mb-0">Hekim seçmeden klinikteki tüm uygun hekimlerin boş saatlerini tek ekranda görün.</p>
+  </div></div></div>
+  <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body">
+    <h5><i class="bi bi-hourglass-split text-mhrs"></i> Bekleme listesi</h5>
+    <p class="text-muted mb-0">Boş saat yoksa tarih aralığı için talep açın; iptal veya yeni kontenjanda haber verelim.</p>
+  </div></div></div>
+  <div class="col-md-4"><div class="card h-100 shadow-sm"><div class="card-body">
+    <h5><i class="bi bi-bell text-mhrs"></i> Bildirim ve hatırlatma</h5>
+    <p class="text-muted mb-0">Oluşturma, değişiklik, iptal ve yaklaşan randevu bildirimleri uygulama içinde ve e-postada.</p>
+  </div></div></div>
+</div>
+{% endblock %}

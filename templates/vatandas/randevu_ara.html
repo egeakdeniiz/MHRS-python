@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Randevu ara{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{% if degistir %}Randevu değiştir{% else %}Randevu ara{% endif %}</h1>
+{% if degistir %}
+  <div class="alert alert-info">Mevcut randevunuz: <strong>{{ degistir.tarih|date:"d.m.Y" }} {{ degistir.baslangic_saati|time:"H:i" }}</strong> - {{ degistir.hastane }} / {{ degistir.klinik }} / {{ degistir.hekim }}. Yeni saati seçtiğinizde eski randevu iptal edilip yenisi oluşturulur (tek işlem).</div>
+{% endif %}
+{% if talep %}
+  <div class="alert alert-success">Bekleme talebiniz için uygun saatler aşağıdadır. Randevu otomatik oluşturulmadı; bir saat seçip onaylayın.</div>
+{% endif %}
+<div class="card shadow-sm mb-4"><div class="card-body">
+  <form method="get" novalidate>
+    {% if degistir %}<input type="hidden" name="degistir" value="{{ degistir.pk }}">{% endif %}
+    {% if talep %}<input type="hidden" name="talep" value="{{ talep.pk }}">{% endif %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="row g-3">
+      <div class="col-md-4">{{ form.il.label_tag }} {{ form.il }}</div>
+      <div class="col-md-4">{{ form.ilce.label_tag }} {{ form.ilce }}</div>
+      <div class="col-md-4">{{ form.klinik.label_tag }} {{ form.klinik }}{% for e in form.klinik.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+      <div class="col-md-6">{{ form.hastane.label_tag }} {{ form.hastane }}</div>
+      <div class="col-md-6">{{ form.hekim.label_tag }} {{ form.hekim }}</div>
+      <div class="col-6 col-md-3">{{ form.baslangic.label_tag }} {{ form.baslangic }}</div>
+      <div class="col-6 col-md-3">{{ form.bitis.label_tag }} {{ form.bitis }}</div>
+      <div class="col-md-6 d-flex align-items-end">
+        <button class="btn btn-mhrs w-100" type="submit"><i class="bi bi-search"></i> Uygun saatleri göster</button>
+      </div>
+    </div>
+    <div class="form-text mt-2">Randevular {{ pencere_bas|date:"d.m.Y" }} - {{ pencere_bit|date:"d.m.Y" }} aralığında alınabilir.</div>
+  </form>
+</div></div>
+
+{% if arandi %}
+  {% if slot_sayisi %}
+    <p class="text-muted">{{ slot_sayisi }} uygun saat bulundu.</p>
+    {% for tarih, hekimler in gruplar.items %}
+      <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white fw-semibold">{{ tarih|date:"d F Y, l" }}</div>
+        <div class="card-body">
+        {% for anahtar, slotlar in hekimler.items %}
+          <div class="mb-3">
+            <div class="mb-1"><i class="bi bi-person-badge text-mhrs"></i> <strong>{{ anahtar.1 }}</strong>
+              <span class="text-muted small">- {{ anahtar.2 }} / {{ anahtar.3 }}</span></div>
+            <div class="slot-kutu">
+            {% for s in slotlar %}
+              <form method="post" action="{% url 'randevu_al' %}">{% csrf_token %}
+                <input type="hidden" name="hekim" value="{{ s.hekim_id }}">
+                <input type="hidden" name="hastane" value="{{ s.hastane_id }}">
+                <input type="hidden" name="klinik" value="{{ s.klinik_id }}">
+                <input type="hidden" name="tarih" value="{{ s.tarih|date:'Y-m-d' }}">
+                <input type="hidden" name="saat" value="{{ s.baslangic|time:'H:i' }}">
+                <input type="hidden" name="geri" value="{{ request.get_full_path }}">
+                {% if degistir %}<input type="hidden" name="degistir" value="{{ degistir.pk }}">{% endif %}
+                {% if talep %}<input type="hidden" name="talep" value="{{ talep.pk }}">{% endif %}
+                <button class="btn btn-sm btn-outline-success slot-btn" type="submit">{{ s.baslangic|time:"H:i" }}</button>
+              </form>
+            {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="alert alert-warning">
+      <h5 class="alert-heading">Seçtiğiniz kriterlere uygun boş randevu bulunamadı.</h5>
+      <p class="mb-2">Tarih aralığı için randevu talebi açabilirsiniz. Yeni kontenjan açıldığında veya bir randevu iptal edildiğinde bildirim alırsınız; randevuyu siz seçip onaylarsınız.</p>
+      {% if not degistir %}
+      <a class="btn btn-warning" href="{% url 'bekleme_talebi_olustur' %}?{{ sorgu }}"><i class="bi bi-hourglass-split"></i> Bekleme talebi aç</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/arama.js' %}"></script>{% endblock %}
